@@ -9,8 +9,8 @@
 <meta property="og:title" content="Kart Rush — a pocket kart racer">
 <meta property="og:description" content="Drift boosts, item boxes, peel traps, 17 tracks, 19 vehicles and 6 cups. Your Bolts never reset.">
 <meta property="og:type" content="website">
-<link rel="canonical" href="https://kartrush.goldtouchstudio.com/">
 <meta property="og:url" content="https://kartrush.goldtouchstudio.com/">
+<link rel="canonical" href="https://kartrush.goldtouchstudio.com/">
 <style>
 :root{--bg:#0b1020;--ink:#f4f1e6;--muted:#a7b0c8;--accent:#ffd166;--on-accent:#231a04;--panel:#171c33;--ok:#37d67a;--bad:#ef476f}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -67,6 +67,8 @@ body.racing footer,body.racing .controls{display:none}
 body.racing #stage{touch-action:none}
 body.racing{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 #itemSlot{pointer-events:none}
+#ghostDelta{position:absolute;top:112px;left:50%;transform:translateX(-50%);font-size:19px;font-weight:900;color:#cfe9ff;text-shadow:0 2px 0 rgba(0,0,0,.5);z-index:6;pointer-events:none;background:rgba(20,16,60,.62);border:1px solid rgba(180,200,255,.45);border-radius:999px;padding:3px 14px;white-space:nowrap}
+#ghostDelta[hidden]{display:none}
 #ttBig{position:absolute;top:56px;left:50%;transform:translateX(-50%);font-size:36px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);z-index:6;pointer-events:none;background:rgba(8,10,22,.55);border-radius:14px;padding:2px 16px}
 .btn.start-big{box-shadow:0 0 0 3px rgba(255,209,102,.45),0 12px 30px rgba(255,209,102,.35);animation:startPulse 1.6s ease-in-out infinite}
 @keyframes startPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
@@ -138,6 +140,35 @@ select{background:linear-gradient(180deg,#131a3d,#0e1430);border-top:1px solid r
 #teachToast{box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 14px rgba(255,209,102,.2)}
 #ttBig{border-top:1px solid rgba(255,255,255,.16);box-shadow:0 4px 12px rgba(0,0,0,.35)}
 </style>
+<style id="fb-kit-style">
+/* ===== FB UI KIT v1 (playbook pilot) ===== */
+:root{--fb-accent:#ffd166;--fb-on-accent:#23200a;
+--fb-motion:180ms cubic-bezier(.2,.9,.25,1.2);--fb-motion-slow:280ms cubic-bezier(.2,.9,.25,1)}
+.fb-press{transition:transform var(--fb-motion),filter var(--fb-motion)}
+.fb-press.fb-down{transform:scale(.96);filter:brightness(1.07)}
+.fb-live{outline:3px solid var(--fb-accent)!important;outline-offset:2px;filter:brightness(1.14)}
+.fb-pbar{height:10px;border-radius:99px;background:rgba(127,127,127,.28);overflow:hidden}
+.fb-pbar>i{display:block;height:100%;width:0;border-radius:99px;background:var(--fb-accent);transition:width var(--fb-motion-slow)}
+.fb-ring{--fb-ring-pct:0;position:relative;width:56px;height:56px;border-radius:50%;flex:none;background:conic-gradient(var(--fb-accent) calc(var(--fb-ring-pct)*1%),rgba(127,127,127,.28) 0)}
+.fb-ring::after{content:attr(data-fb-ring-label);position:absolute;inset:5px;border-radius:50%;background:rgba(20,16,8,.88);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;text-align:center;line-height:1.1}
+.fb-goalbox{margin:14px 0;text-align:left}
+.fb-goal-q{font-weight:800;margin:0 0 8px}
+.fb-goal-row{display:flex;gap:8px;flex-wrap:wrap}
+.fb-goal{flex:1 1 140px;padding:12px 14px;border-radius:16px;cursor:pointer;border:2px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left;transition:transform var(--fb-motion),border-color var(--fb-motion)}
+.fb-goal[aria-pressed="true"]{border-color:var(--fb-accent)}
+.fb-goal small{display:block;font-weight:500;opacity:.75;margin-top:2px}
+@media (prefers-reduced-motion:reduce){.fb-press{transition:none}.fb-press.fb-down{transform:none}}
+
+/* Pattern 2 — hero START: full-width, >=64px, bottom-anchored in its card */
+#bigStart{min-height:64px;width:100%;font-size:1.3rem;border-radius:999px;position:sticky;bottom:12px;z-index:60}
+#vehStartPopBtn{min-height:64px;width:100%;font-size:1.25rem;border-radius:999px}
+#startBtn{min-height:56px;border-radius:999px;padding-left:26px;padding-right:26px}
+/* Pattern 1 — chrome vanishes in play: menu row hides while racing */
+body.fb-inplay .controls{display:none!important}
+/* Pattern 17 — visible steer twins beside the wheel */
+.fb-steer-row{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.fb-steer{width:64px;height:56px;border-radius:16px;border:3px solid rgba(255,255,255,.4);background:rgba(8,10,22,.55);color:#fff;font-size:24px;font-weight:900;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -164,6 +195,7 @@ select{background:linear-gradient(180deg,#131a3d,#0e1430);border-top:1px solid r
   </div>
   <div id="posBig">8th</div>
   <div id="ttBig" hidden></div>
+  <div id="ghostDelta" hidden></div>
   <div id="itemSlot">🎁 — empty —</div>
   <div id="wrongWay">⚠ WRONG WAY!</div>
   <div id="seekerWarn">⚠ SEEKER INCOMING — DODGE!</div>
@@ -233,6 +265,7 @@ select{background:linear-gradient(180deg,#131a3d,#0e1430);border-top:1px solid r
     <p style="text-align:left">🏎️ Vehicle: <b id="curVehName">Sprocket Kart</b> <button type="button" class="btn" id="changeVehBtn" style="display:inline-block;width:auto;padding:6px 12px;min-height:38px">🔄 Change vehicle</button> <button type="button" class="btn" id="garageBtn2" style="display:inline-block;width:auto;padding:6px 12px;min-height:38px">Open Garage</button></p>
     <div id="cupStarsSummary" style="text-align:left;font-size:13px;color:var(--muted)"></div>
     <p id="modeInfo" style="text-align:left"></p>
+    <p id="ghostRow" hidden style="text-align:left"><button type="button" class="btn" id="ghostToggleBtn" style="display:inline-block;width:auto;padding:6px 12px;min-height:38px">👻 Race your ghost: ON</button> <span id="ghostInfo" style="font-size:13px"></span></p>
     <p style="text-align:left;font-size:13px">🔊 Sound: <label><input type="checkbox" id="sndMute"> Mute</label> · Volume <input type="range" id="sndVol" min="0" max="100" value="70" style="vertical-align:middle"></p>
     </details>
     <p id="dailySpot" style="text-align:left;font-size:13.5px"></p>
@@ -1232,7 +1265,7 @@ function startRace(trackIdx){
     k.lapStart=0;
   });
   G.peels=[]; G.seekers=[]; parts=[]; G.raceTime=0; G.countdown=3.999; G.cdHold=0; G.cdEarly=false; G.raceBolts=0; G.ttLaps=[];
-  G.seekerWarn=false; G.seekerWarnT=0; G.seekerWarnN=0; G.itemBufUntil=0; G._cdBeep=99; G._sndPos=8; var swEl=document.getElementById('seekerWarn'); if(swEl) swEl.style.display='none';
+  G.seekerWarn=false; G.seekerWarnT=0; G.seekerWarnN=0; G.itemBufUntil=0; G._cdBeep=99; G._sndPos=8; ghostBeginRace(); var swEl=document.getElementById('seekerWarn'); if(swEl) swEl.style.display='none';
   G.state='countdown'; G.paused=false;
   G.cam.x=G.player.x; G.cam.y=G.player.y;
   document.getElementById('startOverlay').hidden=true; document.getElementById('resultOverlay').hidden=true; document.getElementById('pauseOverlay').hidden=true;
@@ -1712,6 +1745,7 @@ function updateKart(k,dt,inp){
     while(guard++<4){
       var gIdx=tr.gates[k.nextGate];
       if(crossed(gIdx)){
+        if(k.isPlayer && k.started) ghostSectorDelta(k.nextGate);
         if(k.nextGate===0){ onLap(k); k.nextGate=1; }
         else k.nextGate=(k.nextGate+1)%4;
       } else break;
@@ -1766,7 +1800,7 @@ function onLap(k){
   if(!k.started){ k.started=true; return; }
   k.lap++;
   if(k.isPlayer){
-    if(G.mode==='trial'){ G.ttLaps.push(lt); popup('Lap '+G.ttLaps.length+' — '+fmtTime(lt),'#fff'); }
+    if(G.mode==='trial'){ G.ttLaps.push(lt); ghostCompleteLap(lt); popup('Lap '+G.ttLaps.length+' — '+fmtTime(lt),'#fff'); }
     else { earn(10,'Lap complete'); popup('Lap '+Math.min(k.lap,totalLaps())+' / '+totalLaps(),'#fff'); Snd.blip(740,0.09,'triangle',0.13); }
   }
   if(k.lap>totalLaps() && !k.finished){ k.finished=true; k.finishTime=now; if(k.isPlayer) finishRace(); }
@@ -1846,6 +1880,7 @@ function stepRace(dt){
   var inp=input(dt);
   G.karts.forEach(function(k){ updateKart(k,dt, k.isPlayer? inp : aiInput(k,dt)); });
   kartCollisions(dt);
+  ghostSample(dt);
   updateSeekers(dt);
   G.track.boxes.forEach(function(b){ if(!b.active){ b.timer-=dt; if(b.timer<=0) b.active=true; } });
   if(G.track.pads) G.track.pads.forEach(function(p){ if(p.cool>0) p.cool-=dt; });
@@ -2007,6 +2042,7 @@ function finishTrial(){
     '<p>Best lap: <b>'+(best?fmtTime(best):'—')+'</b>'+(newBest?' · NEW PERSONAL BEST!':'')+(medal?' · 🏅 '+medal.toUpperCase()+' medal!':'')+'</p>'+
     '<p>Targets — 🥇 Gold '+fmtTime(G.track.tt.gold)+' · 🥈 Silver '+fmtTime(G.track.tt.silver)+' · 🥉 Bronze '+fmtTime(G.track.tt.bronze)+'</p>'+
     (awardLine?'<p><b>Medal awards:'+awardLine+'</b></p>':'')+
+    ghostResultLine()+
     '<table class="stand"><tr><th>Lap</th><th>Time</th></tr>'+lapRows+'</table>'+
     '<button type="button" class="btn primary start-big" id="ttAgainBtn">↻ Beat your best</button>'+
     '<button type="button" class="btn" id="menuBtn">Back to menu</button>';
@@ -2017,6 +2053,139 @@ function finishTrial(){
 }
 function ordinal(n){ return n+(n===1?'st':n===2?'nd':n===3?'rd':'th'); }
 function fmtTime(t){ if(!t||t<=0) return '—'; var m=Math.floor(t/60), s=t-m*60; return m+':'+(s<10?'0':'')+s.toFixed(1); }
+
+
+/* ---------- WAVE 2: Race Your Ghost (Fastest Lap only) ----------
+   Mario-Kart-style time-trial ghost, but the rival is always YOUR OWN
+   best lap on this track — "yesterday's you". Passive recording only:
+   in trial mode the player's kart is sampled at ~10 Hz per lap into a
+   buffer; a completed lap that beats the stored ghost (or the first
+   lap ever) is saved under a NEW localStorage key, kartrush.ghost.v1,
+   shaped {trackId:{time, veh, samples:[{t,x,y,h}]}} (<=2000 samples).
+   The existing save (kartrush-save-v1) is never touched by this code.
+   The ghost has no collision, no items and no sound. */
+var GHOST_KEY='kartrush.ghost.v1', GHOST_MAX=2000, GHOST_DT=0.1;
+var Ghost={ on:true, play:null, playVeh:null, gateTimes:null, startTime:0,
+  rec:[], recAcc:0, recLapStart:-1, runHadGhost:false, runFirstSave:false, runBeat:0, lastDelta:null };
+function ghostLoadAll(){ try{ var g=JSON.parse(localStorage.getItem(GHOST_KEY)); return (g&&typeof g==='object')?g:{}; }catch(e){ return {}; } }
+function ghostForTrack(ti){ var g=ghostLoadAll()[String(ti)]; return (g&&g.samples&&g.samples.length>3&&g.time>0)?g:null; }
+function ghostSave(ti,entry){ try{ var all=ghostLoadAll(); all[String(ti)]=entry; localStorage.setItem(GHOST_KEY, JSON.stringify(all)); }catch(e){} }
+function ghostGateTimes(samples,tr){
+  /* derive sector-gate times (25/50/75/100% of lap distance) from the
+     recorded samples' nearest-waypoint fraction of the lap */
+  var out={}, targets=[0.25,0.5,0.75,1.0], ti2=0;
+  var prevFrac=0;
+  for(var i=0;i<samples.length && ti2<targets.length;i++){
+    var sm=samples[i], best=0, bd=Infinity;
+    for(var w=0;w<tr.n;w+=2){ var dx=tr.wps[w].x-sm.x, dy=tr.wps[w].y-sm.y, d=dx*dx+dy*dy; if(d<bd){ bd=d; best=w; } }
+    var frac=best/tr.n;
+    if(prevFrac>0.75 && frac<0.25) frac+=1; /* wrapped past the line */
+    var f2=frac;
+    while(ti2<targets.length && f2>=targets[ti2]){ out[ti2+1]=sm.t; ti2++; }
+    prevFrac=frac;
+  }
+  return out;
+}
+function ghostBeginRace(){
+  Ghost.play=null; Ghost.gateTimes=null; Ghost.rec=[]; Ghost.recAcc=0; Ghost.recLapStart=-1;
+  Ghost.runHadGhost=false; Ghost.runFirstSave=false; Ghost.runBeat=0; Ghost.lastDelta=null;
+  var gd=document.getElementById('ghostDelta'); if(gd) gd.hidden=true;
+  if(G.mode!=='trial') return;
+  var g=ghostForTrack(G.trackIdx);
+  Ghost.runHadGhost=!!g;
+  if(g && Ghost.on){
+    Ghost.play=g; Ghost.startTime=g.time;
+    Ghost.playVeh=VEH_BY_ID[g.veh]||null;
+    try{ Ghost.gateTimes=ghostGateTimes(g.samples, G.track); }catch(e){ Ghost.gateTimes=null; }
+  }
+}
+function ghostSample(dt){
+  if(G.mode!=='trial' || !G.player) return;
+  var p=G.player;
+  if(Ghost.recLapStart!==p.lapStart){ Ghost.rec=[]; Ghost.recAcc=0; Ghost.recLapStart=p.lapStart; }
+  Ghost.recAcc+=dt;
+  if(Ghost.recAcc<GHOST_DT) return;
+  Ghost.recAcc=0;
+  if(Ghost.rec.length>=GHOST_MAX) return;
+  Ghost.rec.push({ t:Math.round((G.raceTime-(p.lapStart||0))*100)/100, x:Math.round(p.x), y:Math.round(p.y), h:Math.round(p.heading*1000)/1000 });
+}
+function ghostCompleteLap(lt){
+  if(G.mode!=='trial') return;
+  var samples=Ghost.rec.slice(); Ghost.rec=[]; Ghost.recLapStart=G.player?G.player.lapStart:-1;
+  if(lt<=5 || samples.length<10) return;
+  var existing=ghostForTrack(G.trackIdx);
+  if(existing && Ghost.startTime && lt<Ghost.startTime) Ghost.runBeat=Math.max(Ghost.runBeat, Ghost.startTime-lt);
+  if(!existing || lt<existing.time){
+    var vehId=(G.player&&G.player.vehObj&&G.player.vehObj.id)||save.meta.vehicle;
+    ghostSave(G.trackIdx, { time:Math.round(lt*1000)/1000, veh:vehId, samples:samples });
+    if(!Ghost.runHadGhost) Ghost.runFirstSave=true;
+    if(Ghost.on && !Ghost.play){ var g2=ghostForTrack(G.trackIdx); if(g2){ Ghost.play=g2; Ghost.playVeh=VEH_BY_ID[g2.veh]||null; try{ Ghost.gateTimes=ghostGateTimes(g2.samples,G.track); }catch(e){} } }
+  }
+}
+function ghostSectorDelta(gateIdx){
+  /* called when the player crosses a sector gate (1,2,3) or the lap
+     gate (0) in trial mode: live delta vs the ghost at the same gate */
+  if(G.mode!=='trial' || !Ghost.play || !Ghost.gateTimes || !G.player) return;
+  var key=gateIdx===0?4:gateIdx;
+  var gt=Ghost.gateTimes[key]; if(gt==null) return;
+  var pt=G.raceTime-(G.player.lapStart||0); /* gate 0: full elapsed lap time (called just before onLap resets lapStart) */
+  var d=pt-gt; Ghost.lastDelta=d;
+  var el=document.getElementById('ghostDelta'); if(!el) return;
+  var ahead=d<0;
+  el.hidden=false;
+  el.textContent='👻 '+(ahead?'−':'+')+Math.abs(d).toFixed(1)+'s vs your ghost'+(gateIdx===0?' (lap)':' (sector '+gateIdx+')');
+  el.style.color=ahead?'#9dffb0':'#ffb3c1';
+}
+function ghostPosAt(lapT){
+  var g=Ghost.play; if(!g) return null;
+  var sm=g.samples;
+  if(lapT<0 || lapT>g.time) return null;
+  var lo=0, hi=sm.length-1;
+  if(lapT<=sm[0].t) return sm[0];
+  if(lapT>=sm[hi].t) return sm[hi];
+  while(hi-lo>1){ var mid=(lo+hi)>>1; if(sm[mid].t<=lapT) lo=mid; else hi=mid; }
+  var a=sm[lo], b=sm[hi], span=(b.t-a.t)||1, f=Math.max(0,Math.min(1,(lapT-a.t)/span));
+  var dh=b.h-a.h; while(dh>Math.PI) dh-=Math.PI*2; while(dh<-Math.PI) dh+=Math.PI*2;
+  return { x:a.x+(b.x-a.x)*f, y:a.y+(b.y-a.y)*f, h:a.h+dh*f };
+}
+function drawGhostKart(){
+  if(G.mode!=='trial' || !Ghost.play || !G.player) return;
+  if(G.state!=='race' && G.state!=='countdown') return;
+  var lapT=G.raceTime-(G.player.lapStart||0);
+  var pos=ghostPosAt(lapT); if(!pos) return;
+  var veh=G.player.vehObj||VEHICLES[0], shp=veh.shape||{len:1,wid:1,wheel:1};
+  var w=46*shp.wid, h=64*shp.len;
+  ctx.save();
+  /* soft starlight glow */
+  var hs=170; ctx.globalAlpha=0.5; ctx.drawImage(gfxSprites().halo, pos.x-hs/2, pos.y-hs/2, hs, hs);
+  ctx.translate(pos.x,pos.y); ctx.rotate(pos.h+Math.PI/2);
+  ctx.globalAlpha=0.45;
+  ctx.fillStyle='#dfe9ff';
+  roundRect(-w/2,-h/2,w,h,13); ctx.fill();
+  ctx.fillStyle='rgba(160,200,255,.85)'; roundRect(-w*0.30,-h*0.34,w*0.60,h*0.30,7); ctx.fill();
+  ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(0,-h*0.02,w*0.16,0,7); ctx.fill();
+  ctx.globalAlpha=0.9; ctx.fillStyle='#fff';
+  [[-w*0.28,-h*0.30],[w*0.24,h*0.18],[-w*0.10,h*0.34],[w*0.30,-h*0.08]].forEach(function(st){ ctx.beginPath(); ctx.arc(st[0],st[1],2.4,0,7); ctx.fill(); });
+  ctx.restore();
+  ctx.save(); ctx.font='800 13px system-ui'; ctx.textAlign='center'; ctx.globalAlpha=0.75; ctx.fillStyle='#cfe9ff'; ctx.fillText('👻 you', pos.x, pos.y-52); ctx.restore();
+}
+function ghostResultLine(){
+  if(Ghost.runFirstSave) return '<p>👻 <b>Ghost saved</b> — next time, you race yourself.</p>';
+  if(Ghost.runBeat>0) return '<p>👻 <b>You beat yesterday\'s you by '+Ghost.runBeat.toFixed(1)+'s!</b> Ghost updated.</p>';
+  if(Ghost.runHadGhost) return '<p>👻 Your ghost still holds this track — it stays until you beat it.</p>';
+  return '';
+}
+function renderGhostRow(){
+  var row=document.getElementById('ghostRow'); if(!row) return;
+  var mv=document.getElementById('modeSel').value;
+  var ti=parseInt(document.getElementById('trackSel').value,10)||0;
+  var g=(mv==='trial')?ghostForTrack(ti):null;
+  row.hidden=!g;
+  if(g){
+    document.getElementById('ghostToggleBtn').textContent='👻 Race your ghost: '+(Ghost.on?'ON':'OFF');
+    document.getElementById('ghostInfo').textContent='Your best lap here: '+fmtTime(g.time)+' — a translucent you to chase.';
+  }
+}
 
 /* ---------- render: bird's-eye top-down ---------- */
 function shade(hex,amt){ var n=parseInt(String(hex).slice(1),16); if(isNaN(n)) return hex; var r=Math.max(0,Math.min(255,(n>>16)+amt)), g=Math.max(0,Math.min(255,((n>>8)&255)+amt)), b=Math.max(0,Math.min(255,(n&255)+amt)); return 'rgb('+r+','+g+','+b+')'; }
@@ -2271,6 +2440,7 @@ function renderWorld(camX,camY,scale,fitAll){
     drawBridgeDeck(tr);
     sorted.filter(function(k){ return zoneOfKart(k)!==1; }).forEach(drawKartTop);
   } else sorted.forEach(drawKartTop);
+  drawGhostKart();
   /* Neon Night: a pool of headlight glow ahead of every kart */
   if(def.theme==='neon'){ ctx.save(); ctx.globalCompositeOperation='lighter'; G.karts.forEach(function(k){ var hx=k.x+Math.cos(k.heading)*72, hy=k.y+Math.sin(k.heading)*72; var gr=ctx.createRadialGradient(hx,hy,6,hx,hy,98); gr.addColorStop(0,'rgba(255,244,190,.20)'); gr.addColorStop(1,'rgba(255,244,190,0)'); ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(hx,hy,98,0,7); ctx.fill(); }); ctx.restore(); }
   drawParts();
@@ -2468,6 +2638,7 @@ function beginRaceFromMenu(mv){
   else if(mv==='ladder'){ var L=save.meta.ladder; if(L.seriesDone || ((L.points|0)===0 && L.raceIdx===0)){ beginLadderSeries(); } else { G.mode='ladder'; G.cupId=null; G.cupTracks=[]; startRace(ladderSeriesTracks(L.tier)[L.raceIdx]); } }
   else { var cup=CUP_BY_ID[mv]||CUPS[4]; G.mode='champ'; G.cupId=cup.id; G.cupTracks=cup.tracks.slice(); G.champRace=0; G.champPoints=[0,0,0,0,0,0,0,0]; G.cupStarsRun=0; startRace(G.cupTracks[0]); }
 }
+(function(){ var gb=document.getElementById('ghostToggleBtn'); if(gb) gb.addEventListener('click',function(){ Ghost.on=!Ghost.on; renderGhostRow(); }); renderGhostRow(); })();
 document.getElementById('dailySpotBtn').addEventListener('click',function(){ Snd.init(); openVehSelect(function(){ G.mode='trial'; G.cupId=null; G.cupTracks=[]; G.dailyRun=true; startRace(dailyTrackIdx()); }); });
 /* FREE-TO-PLAY: mark the Full Game tracks and modes in the menu selects. */
 if (!SG_FULL){
@@ -2492,6 +2663,7 @@ function renderModeInfo(){
   else { var cup=CUP_BY_ID[mv]; info.innerHTML='🏆 <b>'+(cup?cup.name:'Cup')+'</b> — '+cup.tracks.length+' tracks, points across every race.'; }
   renderDailySpot();
   renderCupSummary();
+  renderGhostRow();
 }
 /* packs */
 var STORE_LINKS_GAME={ packs:{ '150':'https://buy.stripe.com/00w8wR6RS1RXdNw8rHdnW1U', '900':'https://buy.stripe.com/00w7sNdggdAF4cWdM1dnW1V', '2000':'https://buy.stripe.com/cNi7sNdggcwB8tcdM1dnW1W', '4600':'https://buy.stripe.com/28E4gB4JKfIN24O7nDdnW1X' } };
@@ -2505,6 +2677,7 @@ window.__KR={ G:G, touch:touch, wheel:wheel, keys:keys, startRace:startRace, ste
   seekerThreat:seekerThreat, updateSeekers:updateSeekers, SEEKER_TURN:SEEKER_TURN,
   TRACKS:TRACKS, lapsForTrack:lapsForTrack, totalLaps:totalLaps, Feel:Feel, buzz:buzz, zoneOfKart:zoneOfKart, zonesCrossLevel:zonesCrossLevel, paintWheel:paintWheel, migrateSave:migrateSave, ladderSeriesTracks:ladderSeriesTracks, CUPS:CUPS,
   beginLadderSeries:beginLadderSeries, medalFor:medalFor, trackAt:trackAt, requestPlayerItem:requestPlayerItem, stepItemBuffer:stepItemBuffer, dailyTrackIdx:dailyTrackIdx, dailyMarkDone:dailyMarkDone, dayKey:dayKey, useItem:useItem,
+  Ghost:Ghost, ghostForTrack:ghostForTrack, ghostSample:ghostSample, ghostCompleteLap:ghostCompleteLap, ghostPosAt:ghostPosAt, ghostSectorDelta:ghostSectorDelta, ghostResultLine:ghostResultLine, drawGhostKart:drawGhostKart, renderGhostRow:renderGhostRow,
   VEHICLES:VEHICLES, smartSteerOn:smartSteerOn, assistCompute:assistCompute, openVehSelect:openVehSelect, renderVehSel:renderVehSel, togglePause:togglePause, grantItem:grantItem,
   getSave:function(){ return save; },
   debugCompleteRace:function(pos){
@@ -2733,6 +2906,60 @@ renderCupSummary();
 })();
 
 fitCanvas();
+</script>
+<script id="fb-kit-script">
+/* ===== FB UI KIT v1 helpers (inlined from ui-kit/fb-ui-kit.js) ===== */
+window.FBKit=(function(){
+  function pressFeedback(sel){document.querySelectorAll(sel).forEach(function(el){
+    if(el.dataset.fbPress)return;el.dataset.fbPress='1';el.classList.add('fb-press');
+    el.addEventListener('pointerdown',function(){el.classList.add('fb-down')},{passive:true});
+    ['pointerup','pointerleave','pointercancel'].forEach(function(ev){el.addEventListener(ev,function(){el.classList.remove('fb-down')},{passive:true});});});}
+  function liveGlow(el){if(!el||el.dataset.fbGlow)return;el.dataset.fbGlow='1';
+    var on=function(){el.classList.add('fb-live')},off=function(){el.classList.remove('fb-live')};
+    el.addEventListener('pointerdown',on,{passive:true});el.addEventListener('touchstart',on,{passive:true});
+    ['pointerup','pointerleave','pointercancel','touchend','touchcancel'].forEach(function(ev){el.addEventListener(ev,off,{passive:true});});}
+  function store(key){var d={};try{d=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+    return{get:function(){return d},set:function(p){for(var k in p)d[k]=p[k];try{localStorage.setItem(key,JSON.stringify(d))}catch(e){}}}};
+  function todayKey(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function shareText(text){var p={title:document.title,text:text,url:location.href};
+    if(navigator.share){navigator.share(p).catch(function(){});return'native';}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text+' '+p.url).catch(function(){});return'copied';}
+    return'unavailable';}
+  return{pressFeedback:pressFeedback,liveGlow:liveGlow,store:store,todayKey:todayKey,shareText:shareText};
+})();
+
+/* Drift Rush pilot — Patterns 1, 2, 7, 17 (additive listeners only) */
+(function(){try{
+  FBKit.pressFeedback('.btn,.pbtn');
+  /* Pattern 7 — pedals + wheel glow the whole time they are held */
+  ['tGas','tBrake','tItem','wheel','boostBtn'].forEach(function(id){FBKit.liveGlow(document.getElementById(id));});
+  /* Pattern 17 — visible ◀ ▶ twins for steering: they drive the game's own
+     keyboard handler (ArrowLeft/ArrowRight), so the wheel is never the only road */
+  var zone=document.querySelector('#touchBar .wheelZone');
+  if(zone&&!document.getElementById('fbSteerRow')){
+    var row=document.createElement('div');row.className='fb-steer-row';row.id='fbSteerRow';
+    function keyBtn(label,key,name){
+      var b=document.createElement('button');b.type='button';b.className='fb-steer';b.textContent=label;b.setAttribute('aria-label',name);
+      function dn(e){e.preventDefault();b.classList.add('fb-live');
+        window.dispatchEvent(new KeyboardEvent('keydown',{key:key,bubbles:true}));
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:key,bubbles:true}));}
+      function up(){b.classList.remove('fb-live');
+        window.dispatchEvent(new KeyboardEvent('keyup',{key:key,bubbles:true}));
+        document.dispatchEvent(new KeyboardEvent('keyup',{key:key,bubbles:true}));}
+      b.addEventListener('pointerdown',dn);['pointerup','pointerleave','pointercancel'].forEach(function(ev){b.addEventListener(ev,up);});
+      b.addEventListener('touchstart',dn,{passive:false});['touchend','touchcancel'].forEach(function(ev){b.addEventListener(ev,up);});
+      return b;}
+    row.appendChild(keyBtn('◀','ArrowLeft','Steer left'));
+    row.appendChild(keyBtn('▶','ArrowRight','Steer right'));
+    zone.appendChild(row);
+  }
+  /* Pattern 1 — while the start overlay is gone (race running), tag the body
+     so the menu chrome row hides and the race owns the screen */
+  var ov=document.getElementById('startOverlay');
+  function sync(){if(!ov)return;var hidden=ov.hidden||window.getComputedStyle(ov).display==='none';
+    document.body.classList.toggle('fb-inplay',!!hidden);}
+  if(ov){new MutationObserver(sync).observe(ov,{attributes:true,attributeFilter:['hidden','style','class']});sync();setInterval(sync,600);}
+}catch(e){}})();
 </script>
 </body>
 </html>
