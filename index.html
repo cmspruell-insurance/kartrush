@@ -318,6 +318,7 @@ select{min-height:44px}
     <button type="button" class="btn" id="journeyMapBtn">🗺️ Track Map — all 17 tracks</button>
     <p id="dailySpot" style="text-align:left;font-size:13.5px"></p>
     <button type="button" class="btn" id="dailySpotBtn">☀️ Race today's Daily Spotlight</button>
+    <div id="spotDraft" style="text-align:left;font-size:13.5px;margin:8px 0"></div>
     <p id="modSpotLine" style="text-align:left;font-size:13.5px"></p>
     <button type="button" class="btn" id="modSpotBtn">🌧️ Re-run Spotlight with today's modifier</button>
     <button type="button" class="btn" id="progBtn">👑 Championship Series — map &amp; standings</button>
@@ -1332,7 +1333,7 @@ function ladderAiSkill(tier){ return 0.86 + tier*0.05; }
 var G={ state:'menu', track:null, trackIdx:0, karts:[], player:null, raceTime:0, countdown:0, cdHold:0, cdEarly:false,
   mode:'single', champRace:0, champPoints:[0,0,0,0,0,0,0,0], peels:[], seekers:[], raceBolts:0, lastTs:0, paused:false,
   cupTracks:[], cupId:null, cupStarsRun:0, splashT:0, cam:{x:1500,y:1100}, aiTier:-1, ttLaps:[], lastDt:1/60,
-  seekerWarn:false, seekerWarnT:0, seekerWarnN:0, itemBufUntil:0, dailyRun:false, modRun:null }; /* SECOND LOOK: homing-item warning state (research §6.4) · FEEL PASS 2: itemBufUntil = 150 ms input buffer (research U1/U2) · DAILY HABIT: dailyRun marks a Daily Spotlight trial */
+  seekerWarn:false, seekerWarnT:0, seekerWarnN:0, itemBufUntil:0, dailyRun:false, modRun:null, spotTreatment:null }; /* SECOND LOOK: homing-item warning state (research §6.4) · FEEL PASS 2: itemBufUntil = 150 ms input buffer (research U1/U2) · DAILY HABIT: dailyRun marks a Daily Spotlight trial */
 var keys={};
 /* FEEL PASS (2026-11-30): more laps. Race length is set by centreline
    length — the long tracks (Harbor Hairpins, Mall Dash, Downtown Neon GP,
@@ -1554,7 +1555,7 @@ function renderDailySpot(){
   var el=document.getElementById('dailySpot'); if(!el) return;
   var ti=dailyTrackIdx(), D=save.meta.dailySpot, done=D.doneDay===dayKey(new Date());
   el.innerHTML='☀️ <b>Daily Spotlight:</b> '+TRACKS[ti].name+' — time trial'+(done?' · ✅ Done today!':' · the medal chase is today\'s morning run')+(D.streak>0?' · 🔥 '+D.streak+'-day streak (one missed day is always forgiven)':'');
-  renderModSpot();
+  renderModSpot(); if(typeof renderSpotDraft==='function') renderSpotDraft();
 }
 /* MODIFIER RE-RUN MEDAL BOARD (2026-12-04, research item 28): the Daily
    Spotlight track can be re-run as a time trial with ONE modifier, seeded
@@ -1594,6 +1595,63 @@ function renderModSpot(){
   for(var i=0;i<entries.length;i++){ if(entries[i].date===today && entries[i].trackIdx===ti && entries[i].modifier===mod.id) mine=entries[i]; }
   el.innerHTML=mod.icon+' <b>Modifier Re-Run:</b> '+mod.name+' on '+TRACKS[ti].name+' — '+mod.rule+' Results go on a <b>separate Modifier Medal Board</b>; your main time-trial records stay untouched.'+(mine?(' Your board entry today: '+(mine.medal?('🏅 '+mine.medal.toUpperCase()):'no medal yet')+(mine.bestLap>0?(' · best lap '+fmtTime(mine.bestLap)):'')+'.'):'');
 }
+/* DRAFT-A-CORNER SPOTLIGHT (Idea 23, 2026-12-07): before today's Daily
+   Spotlight, the player drafts ONE of three corner treatments for ONE
+   named corner of the spotlight track:
+     dry    = Dry:    the corner runs exactly as built (grip x1.00).
+     damp   = Damp:   grip x0.84 inside that corner only — a looser,
+                      slide-happier run through it.
+     golden = Golden: grip x1.07 inside that corner only — warm, planted.
+   The treatment's grip applies ONLY while the player's kart is inside
+   the corner's waypoint stretch (SPOT_CORNER.from..to of the lap), and
+   ONLY on a Daily Spotlight run — free play, cups, modifiers and every
+   other mode are untouched, as are scoring / counted distance, the
+   5-per-race power-up cap, the minimap and the lap stepper.
+   The player's own-best ghost record is kept PER TREATMENT under the
+   NEW key kartrush.spotlight.v1, shaped
+   {v:1, choice:{date,trackIdx,treatment}, bests:{"<ti>:<treatment>":{bestLap,medal,date,ts}}}
+   — a Dry best never overwrites a Damp best, so the draft matters
+   honestly. No existing key is renamed or repurposed. */
+var SPOT_KEY='kartrush.spotlight.v1';
+var SPOT_TREATMENTS={
+  dry:{ id:'dry', icon:'\u2600\uFE0F', name:'Dry', grip:1.00, rule:'The corner runs exactly as built.' },
+  damp:{ id:'damp', icon:'\uD83C\uDF27\uFE0F', name:'Damp', grip:0.84, rule:'Looser in the corner — slides wider, rewards a patient line.' },
+  golden:{ id:'golden', icon:'\u2728', name:'Golden', grip:1.07, rule:'Warm and planted in the corner — extra bite on turn-in.' }
+};
+var SPOT_CORNER={ from:0.38, to:0.52 };
+var SPOT_CORNER_NAMES=['Hairpin','Esses','Chicane','Switchback','Apex Bend','Carousel'];
+function spotCornerName(ti){ var n=(TRACKS[ti]&&TRACKS[ti].name)||'the spotlight track'; var h=0; for(var i=0;i<n.length;i++) h=(h*31+n.charCodeAt(i))>>>0; return 'the '+SPOT_CORNER_NAMES[h%SPOT_CORNER_NAMES.length]+' ('+n+')'; }
+function spotLoad(){ try{ var v=JSON.parse(localStorage.getItem(SPOT_KEY)); if(v&&typeof v==='object'){ if(!v.bests||typeof v.bests!=='object') v.bests={}; if(!v.choice||typeof v.choice!=='object') v.choice=null; return v; } }catch(e){} return {v:1, choice:null, bests:{}}; }
+function spotSave(v){ try{ localStorage.setItem(SPOT_KEY, JSON.stringify(v)); }catch(e){} }
+function spotChoice(){ var v=spotLoad(), ti=dailyTrackIdx(), today=dayKey(new Date()); if(v.choice && v.choice.date===today && v.choice.trackIdx===ti && SPOT_TREATMENTS[v.choice.treatment]) return v.choice.treatment; return 'dry'; }
+function spotSetChoice(tid){ if(!SPOT_TREATMENTS[tid]) return; var v=spotLoad(); v.choice={date:dayKey(new Date()), trackIdx:dailyTrackIdx(), treatment:tid}; spotSave(v); renderSpotDraft(); }
+function spotBest(ti, tid){ var b=spotLoad().bests[ti+':'+tid]; return (b && b.bestLap>0) ? b : null; }
+function spotInCorner(k){ /* grip multiplier for the player inside the named corner, else null */
+  if(!G.dailyRun || !G.spotTreatment || !SPOT_TREATMENTS[G.spotTreatment]) return null;
+  var tr=G.track; if(!tr || !tr.n) return null;
+  var frac=((k.wp%tr.n)+tr.n)%tr.n / tr.n;
+  return (frac>=SPOT_CORNER.from && frac<=SPOT_CORNER.to) ? SPOT_TREATMENTS[G.spotTreatment].grip : null;
+}
+function spotRecord(ti, tid, medal, bestLap){
+  if(!SPOT_TREATMENTS[tid] || !(bestLap>0)) return null;
+  var v=spotLoad(), key=ti+':'+tid, old=v.bests[key]||null;
+  var entry={ bestLap:Math.round(bestLap*1000)/1000, medal:medal||null, date:dayKey(new Date()), ts:Date.now() };
+  var isNew=!old || entry.bestLap<old.bestLap;
+  if(isNew) v.bests[key]=entry; else entry=old;
+  spotSave(v);
+  return { entry:entry, isNew:isNew, treatment:tid };
+}
+function renderSpotDraft(){
+  var el=document.getElementById('spotDraft'); if(!el) return;
+  var ti=dailyTrackIdx(), chosen=spotChoice(), corner=spotCornerName(ti);
+  var btns=Object.keys(SPOT_TREATMENTS).map(function(id){
+    var t=SPOT_TREATMENTS[id], b=spotBest(ti,id), sel=id===chosen;
+    return '<button type="button" class="btn spot-draft-btn" data-treat="'+id+'" style="display:inline-block;width:auto;padding:6px 12px;min-height:38px;margin:4px 4px 4px 0;'+(sel?'border:2px solid #ffd166;font-weight:800':'')+'">'+t.icon+' '+t.name+(sel?' ✓ drafted':'')+'<br><span style="font-size:12px;font-weight:400">'+t.rule+'<br>Your '+t.name+' ghost: '+(b?('best lap '+fmtTime(b.bestLap)):'no lap yet — set it today')+'</span></button>';
+  }).join('');
+  el.innerHTML='<b>🏁 Draft-a-Corner Spotlight:</b> pick ONE treatment for <b>'+corner+'</b> — it changes grip in that corner only, and your own-best ghost is kept separately for each treatment.<br>'+btns;
+  Array.prototype.forEach.call(el.querySelectorAll('.spot-draft-btn'), function(b){ b.addEventListener('click', function(){ spotSetChoice(b.getAttribute('data-treat')); }); });
+}
+
 /* TRACK POSTCARD ALBUM (Item #28, 2026-12-02): finishing the Daily
    Spotlight earns a postcard for that track — its name, a palette strip
    built from the track's own theme colours in TRACKS (ground/groundAlt/
@@ -1952,6 +2010,7 @@ function updateKart(k,dt,inp){
   if(k.stall>0){ k.stall-=dt; k.vf=0; }
   var gripF=(veh.grip||1)*((def.gripMul)||1)*((k.isPlayer&&owned('gripTires'))?1.12:1);
   if(k.isPlayer && G.modRun==='rain') gripF*=0.78; /* Modifier Re-Run: Rain — real grip cut */
+  if(k.isPlayer && G.dailyRun && G.spotTreatment && typeof spotInCorner==='function'){ var scm=spotInCorner(k); if(scm!==null) gripF*=scm; } /* DRAFT-A-CORNER: treatment grip applies ONLY inside the named spotlight corner */
   if(def.water && veh.hover) gripF=(veh.grip||1);
   var offroad=Math.abs(k.lat)>def.halfW-4;
   var steer=inp.steer||0, gas=!!inp.up, brake=!!inp.down;
@@ -2460,6 +2519,7 @@ function finishTrial(){
   var medal=medalFor(G.trackIdx, best);
   var modEntry = modRunNow ? modMedalRecord(G.trackIdx, modRunNow, medal, best) : null;
   var postcardNow = wasDailySpot ? postcardEarn(G.trackIdx, medal, best) : null;
+  var spotNow = wasDailySpot ? spotRecord(G.trackIdx, G.spotTreatment||spotChoice(), medal, best) : null; G.spotTreatment=null;
   var award=0, awardLine='';
   var tiers=[['g','gold',200],['s','silver',100],['b','bronze',50]];
   if(!modRunNow) tiers.forEach(function(t){
@@ -2475,6 +2535,7 @@ function finishTrial(){
   var html='<h2>⏱️ Time Challenge — '+TRACKS[G.trackIdx].name+'</h2>'+
     (dailyDoneNow?'<p>☀️ <b>Daily Spotlight complete!</b> Streak: 🔥 '+save.meta.dailySpot.streak+' day'+(save.meta.dailySpot.streak===1?'':'s')+' — one missed day is always forgiven.</p>':'')+
     (modEntry?'<p>'+MOD_DEFS[modEntry.modifier].icon+' <b>Modifier Re-Run ('+MOD_DEFS[modEntry.modifier].name+') recorded</b> on the separate Modifier Medal Board'+(modEntry.medal?(' — 🏅 '+modEntry.medal.toUpperCase()+' medal'):' — no medal this time')+(modEntry.bestLap>0?(' · best lap '+fmtTime(modEntry.bestLap)):'')+'. Your main time-trial records were not touched.</p>':'')+
+    (spotNow?'<p>🏁 <b>Draft-a-Corner ('+SPOT_TREATMENTS[spotNow.treatment].name+'):</b> your '+SPOT_TREATMENTS[spotNow.treatment].name+' ghost for '+spotCornerName(G.trackIdx)+' now stands at <b>'+fmtTime(spotNow.entry.bestLap)+'</b>'+(spotNow.isNew?' — new best for this treatment!':' — your earlier '+SPOT_TREATMENTS[spotNow.treatment].name+' best still stands.')+' Dry, Damp and Golden ghosts are kept separately.</p>':'')+
     (postcardNow?'<p>🖼️ <b>Postcard earned: '+postcardNow.trackName+'</b>'+postcardStripHTML(postcardNow.palette)+' — '+(postcardNow.medal?('🏅 '+postcardNow.medal.toUpperCase()+' medal'):'No medal')+(postcardNow.bestLap>0?(' · Best lap '+fmtTime(postcardNow.bestLap)):'')+'. Find it in your Track Postcard Album on the menu.</p>':'')+
     '<p>Best lap: <b>'+(best?fmtTime(best):'—')+'</b>'+(newBest?' · NEW PERSONAL BEST!':'')+(medal?' · 🏅 '+medal.toUpperCase()+' medal!':'')+'</p>'+
     '<p>Targets — 🥇 Gold '+fmtTime(G.track.tt.gold)+' · 🥈 Silver '+fmtTime(G.track.tt.silver)+' · 🥉 Bronze '+fmtTime(G.track.tt.bronze)+'</p>'+
@@ -3374,7 +3435,7 @@ function beginRaceFromMenu(mv){
   else { var cup=CUP_BY_ID[mv]||CUPS[4]; G.mode='champ'; G.cupId=cup.id; G.cupTracks=cup.tracks.slice(); G.champRace=0; G.champPoints=[0,0,0,0,0,0,0,0]; G.cupStarsRun=0; startRace(G.cupTracks[0]); }
 }
 (function(){ var gb=document.getElementById('ghostToggleBtn'); if(gb) gb.addEventListener('click',function(){ Ghost.on=!Ghost.on; renderGhostRow(); }); renderGhostRow(); })();
-document.getElementById('dailySpotBtn').addEventListener('click',function(){ Snd.init(); openVehSelect(function(){ G.mode='trial'; G.endurance=false; G.cupId=null; G.cupTracks=[]; G.dailyRun=true; G.modRun=null; startRace(dailyTrackIdx()); }); });
+document.getElementById('dailySpotBtn').addEventListener('click',function(){ Snd.init(); var tid=spotChoice(); openVehSelect(function(){ G.mode='trial'; G.endurance=false; G.cupId=null; G.cupTracks=[]; G.dailyRun=true; G.modRun=null; G.spotTreatment=tid; popup(SPOT_TREATMENTS[tid].icon+' Draft-a-Corner: '+SPOT_TREATMENTS[tid].name+' on '+spotCornerName(dailyTrackIdx()),'#ffd166'); startRace(dailyTrackIdx()); }); });
 document.getElementById('modSpotBtn').addEventListener('click',function(){ Snd.init(); var mod=modForDay(); openVehSelect(function(){ G.mode='trial'; G.endurance=false; G.cupId=null; G.cupTracks=[]; G.dailyRun=false; G.modRun=mod.id; popup(mod.icon+' Modifier Re-Run: '+mod.name+' — '+mod.rule,'#7df9ff'); startRace(dailyTrackIdx()); }); });
 /* FREE-TO-PLAY: mark the Full Game tracks and modes in the menu selects. */
 if (!SG_FULL){
