@@ -4859,5 +4859,168 @@ window.__krDec10OneThumb={ KEY:KEY, isOn:function(){ return st.on; }, set:functi
 })();
 </script>
 
+
+<style id="dec12kr-style">
+#dec12kr-overlay{position:fixed;inset:0;z-index:9990;background:rgba(6,8,18,.72);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px 8px}
+#dec12kr-overlay[hidden]{display:none}
+#dec12kr-card{background:#171a26;color:#eef1ff;border:2px solid #ffd166;border-radius:18px;max-width:520px;width:100%;padding:16px;box-sizing:border-box;font-family:inherit;text-align:center}
+#dec12kr-card h3{margin:2px 0 6px}
+#dec12kr-card .kr12-note{font-size:12px;color:#aeb6cc}
+#dec12kr-canvas{display:block;margin:10px auto;background:#0d0f18;border-radius:14px;max-width:100%}
+.kr12-rowlbl{font-size:11px;font-weight:800;letter-spacing:.07em;color:#ffd166;margin:10px 0 4px;text-align:left}
+.kr12-chips{display:flex;flex-wrap:wrap;gap:5px}
+.kr12-chip{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:#eef1ff;border-radius:999px;padding:6px 10px;min-height:36px;font:inherit;font-size:12px;cursor:pointer}
+.kr12-chip.sel{border-color:#ffd166;background:rgba(255,209,102,.22);font-weight:800}
+.kr12-swatch{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:1px solid rgba(255,255,255,.5)}
+#dec12kr-open{display:inline-block;margin:10px 0 2px}
+</style>
+<script id="dec12kr-script">
+(function(){
+  "use strict";
+  /* DEC12-KART-WORKSHOP-v1 — Kart Rush #26 Build-a-Kart Workshop Draft.
+     A workshop bench inside the Garage: assemble a COSMETIC kart piece by
+     piece — hull, wheels, trail — from the game's OWN vehicles (their
+     colours and VEH_SHAPES proportions), wheel sizes that already exist
+     on real vehicles, and trail colours the game already draws (boost
+     flame / comet ring). The build is saved as a DRAFT in this module's
+     own new key (kartrush.dec12.workshop.v1) so the player can return to
+     it. PREVIEW-ONLY by design: applying a skin would mean writing the
+     game's save.meta.vehicle, which is unlock/selection logic — this
+     module never touches the game save, prices, unlocks or economy. */
+  try{
+    var MARKER="DEC12-KART-WORKSHOP-v1";
+    var KEY="kartrush.dec12.workshop.v1";
+    var VEHS=(window.__KR&&window.__KR.VEHICLES)||(typeof VEHICLES!=="undefined"?VEHICLES:null);
+    if(!VEHS||!VEHS.length) return;
+    function vehById(id){ for(var i=0;i<VEHS.length;i++) if(VEHS[i].id===id) return VEHS[i]; return VEHS[0]; }
+    /* wheel variants: the distinct wheel multipliers real vehicles already
+       carry in VEH_SHAPES, labelled by a vehicle that wears them */
+    var WHEELS=[], seenW={};
+    VEHS.forEach(function(v){ var w=(v.shape&&v.shape.wheel)||1; var k=w.toFixed(2);
+      if(!seenW[k]){ seenW[k]=1; WHEELS.push({id:"w"+k, mult:w, label:v.name+" wheels ("+w.toFixed(2)+"×)"}); } });
+    WHEELS.sort(function(a,b){ return a.mult-b.mult; });
+    /* trail variants: colours the game itself already draws */
+    var TRAILS=[
+      {id:"none",  label:"No trail",        color:null},
+      {id:"flame", label:"Boost Flame",     color:"#ff8c42"},
+      {id:"comet", label:"Comet Gold",      color:"#ffe66d"},
+      {id:"sky",   label:"Sky Ribbon",      color:"#4dc9ff"},
+      {id:"hull",  label:"Hull Ribbon",     color:"hull"}
+    ];
+    function trailById(id){ for(var i=0;i<TRAILS.length;i++) if(TRAILS[i].id===id) return TRAILS[i]; return TRAILS[0]; }
+    function wheelById(id){ for(var i=0;i<WHEELS.length;i++) if(WHEELS[i].id===id) return WHEELS[i]; return WHEELS[Math.min(1,WHEELS.length-1)]; }
+    function blankDraft(){ return { hull: VEHS[0].id, wheels: WHEELS.length>1?WHEELS[1].id:WHEELS[0].id, trail:"flame", updatedAt:"" }; }
+    function loadDraft(){
+      try{ var d=JSON.parse(localStorage.getItem(KEY)||"null");
+        if(d&&typeof d==="object"){ var b=blankDraft();
+          if(vehById(d.hull)&&d.hull) b.hull=d.hull;
+          if(d.wheels&&wheelById(d.wheels)&&WHEELS.some(function(w){return w.id===d.wheels;})) b.wheels=d.wheels;
+          if(d.trail&&TRAILS.some(function(t){return t.id===d.trail;})) b.trail=d.trail;
+          b.updatedAt=d.updatedAt||""; return b; } }catch(e){}
+      return blankDraft();
+    }
+    function saveDraft(){ draft.updatedAt=new Date().toISOString();
+      try{ localStorage.setItem(KEY, JSON.stringify(draft)); }catch(e){} }
+    var draft=loadDraft();
+
+    /* ---------- UI: launcher in the Garage + workshop overlay ---------- */
+    var garage=document.getElementById("garageOverlay");
+    var openBtn=document.createElement("button");
+    openBtn.type="button"; openBtn.className="btn"; openBtn.id="dec12kr-open";
+    openBtn.textContent="🔧 Build-a-Kart Workshop — assemble your draft kart";
+    if(garage){ var card=garage.querySelector(".card")||garage; card.appendChild(openBtn); }
+
+    var ov=document.createElement("div"); ov.id="dec12kr-overlay"; ov.hidden=true;
+    ov.innerHTML='<div id="dec12kr-card" role="dialog" aria-label="Build-a-Kart Workshop">'
+      +'<h3>🔧 Build-a-Kart Workshop</h3>'
+      +'<p class="kr12-note">Assemble a cosmetic kart on the bench — hull, wheels and trail, all from karts and colours already in the game. Your build is saved as a <b>draft</b> on this device and waits for you here. <b>Preview only:</b> your race kart, unlocks, prices and Bolts/Gold are untouched.</p>'
+      +'<canvas id="dec12kr-canvas" width="300" height="220"></canvas>'
+      +'<div class="kr12-rowlbl">HULL — pick a body (colour &amp; shape from the real kart)</div><div class="kr12-chips" id="dec12kr-hulls"></div>'
+      +'<div class="kr12-rowlbl">WHEELS — sizes real karts already wear</div><div class="kr12-chips" id="dec12kr-wheels"></div>'
+      +'<div class="kr12-rowlbl">TRAIL — colours the game already draws</div><div class="kr12-chips" id="dec12kr-trails"></div>'
+      +'<p class="kr12-note" id="dec12kr-status"></p>'
+      +'<button type="button" class="btn" id="dec12kr-reset">↺ Clear draft</button> '
+      +'<button type="button" class="btn primary" id="dec12kr-close">✓ Back to Garage</button>'
+      +'</div>';
+    document.body.appendChild(ov);
+    var wcv=ov.querySelector("#dec12kr-canvas"), wg=null; try{ wg=wcv.getContext("2d"); }catch(e){ wg=null; }
+    var hullBox=ov.querySelector("#dec12kr-hulls"), wheelBox=ov.querySelector("#dec12kr-wheels"), trailBox=ov.querySelector("#dec12kr-trails"), statusEl=ov.querySelector("#dec12kr-status");
+
+    function shade(hex,amt){ try{ var n=parseInt(hex.slice(1),16);
+      var r=Math.max(0,Math.min(255,(n>>16)+amt)), gg=Math.max(0,Math.min(255,((n>>8)&255)+amt)), b=Math.max(0,Math.min(255,(n&255)+amt));
+      return "rgb("+r+","+gg+","+b+")"; }catch(e){ return hex; } }
+    function drawBench(){
+      if(!wg) return;
+      var v=vehById(draft.hull), shp=v.shape||{len:1,wid:1,wheel:1,cab:0,nose:"round"};
+      var wh=wheelById(draft.wheels), tr=trailById(draft.trail);
+      wg.clearRect(0,0,wcv.width,wcv.height);
+      var cx=wcv.width/2, cy=wcv.height/2+6, w=92*shp.wid, h=128*shp.len;
+      wg.save(); wg.translate(cx,cy); wg.rotate(0); /* top-down, nose up — same read as drawKartTop */
+      /* trail behind the kart (below the body, kart-local +y is rear) */
+      if(tr.color){ var tc= tr.color==="hull"? v.color : tr.color;
+        wg.strokeStyle=tc; wg.globalAlpha=0.75; wg.lineWidth=7; wg.lineCap="round";
+        for(var s=-1;s<=1;s+=2){ wg.beginPath(); wg.moveTo(s*w*0.18, h*0.45);
+          wg.bezierCurveTo(s*w*0.30, h*0.72, s*w*0.10, h*0.86, s*w*0.22, h*1.02); wg.stroke(); }
+        wg.globalAlpha=0.35; wg.lineWidth=13;
+        wg.beginPath(); wg.moveTo(0,h*0.45); wg.bezierCurveTo(w*0.08,h*0.7,-w*0.08,h*0.85,0,h*1.0); wg.stroke();
+        wg.globalAlpha=1; }
+      /* shadow */
+      wg.fillStyle="rgba(0,0,0,.35)"; wg.beginPath(); wg.ellipse(3,5,w*0.62,h*0.58,0,0,7); wg.fill();
+      /* wheels — positions mirror drawKartTop: rears at (±.46w, +.32h), fronts (±.46w, -.32h) */
+      wg.fillStyle="#101016";
+      [[-0.46,0.32],[0.46,0.32],[-0.46,-0.32],[0.46,-0.32]].forEach(function(wp){
+        wg.beginPath(); wg.arc(w*wp[0], h*wp[1], 8.5*wh.mult, 0, 7); wg.fill();
+        wg.fillStyle="#3c4152"; wg.beginPath(); wg.arc(w*wp[0], h*wp[1], 3.4*wh.mult, 0, 7); wg.fill(); wg.fillStyle="#101016"; });
+      /* body in the hull's own colour and silhouette family */
+      wg.fillStyle=v.color;
+      if(v.cls==="super"||shp.nose==="wedge"||v.cls==="ship"){
+        wg.beginPath(); wg.moveTo(0,-h*0.56); wg.lineTo(w*0.30,-h*0.30); wg.lineTo(w*0.50,-h*0.02);
+        wg.lineTo(w*0.48,h*0.48); wg.lineTo(-w*0.48,h*0.48); wg.lineTo(-w*0.50,-h*0.02); wg.lineTo(-w*0.30,-h*0.30);
+        wg.closePath(); wg.fill();
+      } else if(shp.nose==="open"){ wg.beginPath(); wg.roundRect(-w*0.32,-h/2,w*0.64,h,10); wg.fill(); }
+      else { wg.beginPath(); wg.roundRect(-w/2,-h/2,w,h,13); wg.fill(); }
+      wg.fillStyle="rgba(255,255,255,.22)"; wg.beginPath(); wg.ellipse(-w*0.14,-h*0.28,w*0.20,h*0.09,-0.45,0,7); wg.fill();
+      wg.fillStyle="rgba(0,0,0,.22)"; wg.beginPath(); wg.roundRect(-w/2,h*0.18,w,h*0.20,8); wg.fill();
+      /* cockpit, shifted by the hull's own cab offset */
+      wg.fillStyle=shade(v.color,-55); wg.beginPath(); wg.arc(0, -h*0.02 + (shp.cab||0)*h*0.18, w*0.19, 0, 7); wg.fill();
+      wg.fillStyle="rgba(160,225,255,.92)"; wg.beginPath(); wg.arc(0, -h*0.045 + (shp.cab||0)*h*0.18, w*0.115, Math.PI*1.05, Math.PI*1.95); wg.fill();
+      wg.restore();
+      wg.fillStyle="#eef1ff"; wg.font="700 13px system-ui"; wg.textAlign="center";
+      wg.fillText(v.emoji+" "+v.name+" hull · "+wh.label, cx, 18);
+    }
+    function chip(label, sel, swatch){
+      return '<button type="button" class="kr12-chip'+(sel?" sel":"")+'" data-v="'+label.id+'">'
+        +(swatch?'<span class="kr12-swatch" style="background:'+swatch+'"></span>':"")+label.label+"</button>";
+    }
+    function render(){
+      hullBox.innerHTML=VEHS.map(function(v){ return chip({id:v.id,label:v.emoji+" "+v.name}, draft.hull===v.id, v.color); }).join("");
+      wheelBox.innerHTML=WHEELS.map(function(w2){ return chip(w2, draft.wheels===w2.id, null); }).join("");
+      trailBox.innerHTML=TRAILS.map(function(t){ var sw=t.color==="hull"?vehById(draft.hull).color:t.color; return chip(t, draft.trail===t.id, sw); }).join("");
+      var v=vehById(draft.hull);
+      statusEl.textContent="Draft saved ✓ — "+v.name+" hull · "+wheelById(draft.wheels).label+" · "+trailById(draft.trail).label+". Preview only: it never changes your race kart, unlocks or prices.";
+      drawBench();
+    }
+    hullBox.addEventListener("click", function(e){ var b=e.target.closest("[data-v]"); if(!b) return; draft.hull=b.getAttribute("data-v"); saveDraft(); render(); });
+    wheelBox.addEventListener("click", function(e){ var b=e.target.closest("[data-v]"); if(!b) return; draft.wheels=b.getAttribute("data-v"); saveDraft(); render(); });
+    trailBox.addEventListener("click", function(e){ var b=e.target.closest("[data-v]"); if(!b) return; draft.trail=b.getAttribute("data-v"); saveDraft(); render(); });
+    ov.querySelector("#dec12kr-reset").addEventListener("click", function(){ draft=blankDraft(); saveDraft(); render(); });
+    ov.querySelector("#dec12kr-close").addEventListener("click", function(){ ov.hidden=true; });
+    ov.addEventListener("click", function(e){ if(e.target===ov) ov.hidden=true; });
+    openBtn.addEventListener("click", function(){ render(); ov.hidden=false; });
+    render();
+    window.__dec12KartWorkshop={
+      marker:MARKER, KEY:KEY,
+      draft:function(){ return JSON.parse(JSON.stringify(draft)); },
+      setPart:function(part, id){ if(part==="hull"&&vehById(id)&&VEHS.some(function(v){return v.id===id;})) draft.hull=id;
+        else if(part==="wheels"&&WHEELS.some(function(w){return w.id===id;})) draft.wheels=id;
+        else if(part==="trails"&&TRAILS.some(function(t){return t.id===id;})) draft.trail=id;
+        else if(part==="trail"&&TRAILS.some(function(t){return t.id===id;})) draft.trail=id;
+        else return false; saveDraft(); render(); return true; },
+      wheels:WHEELS, trails:TRAILS, open:function(){ render(); ov.hidden=false; }
+    };
+  }catch(e){ /* additive module: never break the game */ }
+})();
+</script>
+
 </body>
 </html>
